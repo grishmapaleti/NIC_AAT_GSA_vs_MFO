@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Gravitational Search vs Moth-Flame Optimization</title>
+<meta name="claude:search" content="Interactive simulation comparing the Gravitational Search Algorithm (GSA) and Moth-Flame Optimization (MFO) side by side on benchmark functions. Animated planets and moths with flames, live convergence chart, adjustable parameters and a statistical benchmark with a verdict.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#03050a;--panel:#070d1b;--line:#16253f;--tx:#e7ebf7;--mut:#93a0c4;--g:#6ea8ff;--m:#ffb347;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#0d2147 0,#03050a 55%) fixed,var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+h1{font:600 clamp(26px,4vw,40px)/1.15 "Iowan Old Style","Palatino Linotype",Georgia,serif;margin:8px 0 6px}
+h2{font:600 18px Georgia,serif;margin:0 0 8px}
+.sub{color:var(--mut);max-width:70ch;margin:0 0 18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+fieldset{border:0;border-left:3px solid var(--line);margin:0;padding:0 0 0 12px}
+fieldset.g{border-color:var(--g)}fieldset.m{border-color:var(--m)}
+legend{font-weight:600;padding:0 0 6px;float:left;width:100%}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0;color:var(--mut);clear:both}
+input,select{background:#0b1226;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:5px 7px;width:110px;font:inherit}
+select{width:140px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+button{background:#1c2748;color:var(--tx);border:1px solid #38467a;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer}
+button.pri{background:var(--m);color:#1a1204;border-color:var(--m);font-weight:600}
+button:hover{filter:brightness(1.15)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.arena{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.arena canvas{width:100%;aspect-ratio:1/1;border-radius:8px;display:block;touch-action:none;cursor:grab;background:radial-gradient(ellipse at 50% 35%,#0f2c5c 0,#050d1f 55%,#02040a 100%);border:1px solid var(--line)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.cards div{background:#09142b;border:1px solid var(--line);border-radius:6px;padding:4px 8px}.cards small{display:block;color:var(--mut);font-size:12px}.cards b{font-variant-numeric:tabular-nums}
+.ro{display:flex;justify-content:space-between;color:var(--mut);margin-top:6px;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.ro b{color:var(--tx)}
+#chart{width:100%;aspect-ratio:3.2/1;display:block}
+.sec{margin-top:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.w-g{color:var(--g);font-weight:600}.w-m{color:var(--m);font-weight:600}
+.verdict{border-left:3px solid var(--m);padding:4px 0 4px 12px;margin-top:12px}
+.note{color:var(--mut);font-size:13px}
+@media(max-width:700px){.arena{grid-template-columns:1fr}#chart{aspect-ratio:2/1}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style></head><body><div class="wrap">
+<h1>Gravity versus moonlight, in 3D</h1>
+<p class="sub">Gravitational Search Algorithm (GSA) and Moth-Flame Optimization (MFO) start from the same random population on the same landscape. Watch them search, then run a statistical benchmark to see which performs better.</p>
+
+<div class="panel"><div class="ctl">
+<fieldset><legend>Problem and budget</legend><div id="cShared"></div></fieldset>
+<fieldset class="g"><legend>GSA (gravitational masses)</legend><div id="cG"></div></fieldset>
+<fieldset class="m"><legend>MFO (moths and flames)</legend><div id="cM"></div></fieldset>
+</div>
+<div class="bar"><button class="pri" id="bGo">Start</button><button id="bReset">Reset</button><button id="bRot">Auto-rotate: on</button><button id="bBench">Run statistical benchmark</button><span class="note" id="bStat" style="align-self:center"></span></div>
+<p class="note" style="margin:0">The 3D view shows the 2D search space as a landscape: height is fitness, so lower is better. Drag to rotate, scroll to zoom. The benchmark uses the dimension and run count set above. Changing a setting restarts the animation.</p></div>
+
+<div class="arena sec">
+<div class="panel"><h2 style="color:var(--g)">GSA</h2><canvas id="cvG"></canvas><div class="ro"><span>Iteration <b id="gi">0</b></span><span>Best fitness <b id="gb">-</b></span></div><div class="cards" id="stG"></div></div>
+<div class="panel"><h2 style="color:var(--m)">MFO</h2><canvas id="cvM"></canvas><div class="ro"><span>Iteration <b id="mi">0</b></span><span>Flames <b id="mf">-</b></span><span>Best fitness <b id="mb">-</b></span></div><div class="cards" id="stM"></div></div>
+</div>
+
+<div class="panel sec"><h2 id="chTitle">Convergence (live run)</h2><canvas id="chart"></canvas></div>
+<div class="panel sec"><h2>Benchmark results</h2><div id="res" class="note">Run the benchmark to compare both algorithms across five standard test functions. Lower fitness is better.</div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),TAU=Math.PI*2,dpr=Math.min(devicePixelRatio||1,2);
+const S2=x=>x*x;
+const FN={
+sphere:{n:'Sphere',lo:-100,hi:100,opt:[0,0],f:x=>{let s=0;for(const v of x)s+=v*v;return s}},
+rastrigin:{n:'Rastrigin',lo:-5.12,hi:5.12,opt:[0,0],f:x=>{let s=10*x.length;for(const v of x)s+=v*v-10*Math.cos(TAU*v);return s}},
+rosenbrock:{n:'Rosenbrock',lo:-30,hi:30,opt:[1,1],f:x=>{let s=0;for(let i=0;i<x.length-1;i++)s+=100*S2(x[i+1]-x[i]*x[i])+S2(x[i]-1);return s}},
+ackley:{n:'Ackley',lo:-32,hi:32,opt:[0,0],f:x=>{const n=x.length;let a=0,b=0;for(const v of x){a+=v*v;b+=Math.cos(TAU*v)}return -20*Math.exp(-.2*Math.sqrt(a/n))-Math.exp(b/n)+20+Math.E}},
+griewank:{n:'Griewank',lo:-600,hi:600,opt:[0,0],f:x=>{let s=0,p=1;x.forEach((v,i)=>{s+=v*v/4000;p*=Math.cos(v/Math.sqrt(i+1))});return s-p+1}}
+};
+function field(box,id,label,val,min,max,step){box.insertAdjacentHTML('beforeend',`<label>${label}<input id="${id}" type="number" value="${val}" min="${min}" max="${max}" step="${step}"></label>`)}
+$('#cShared').innerHTML=`<label>Test function<select id="fn">${Object.entries(FN).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')}</select></label><label>3D floor<select id="ter"><option value="garden">Night garden (realistic)</option><option value="flat">Flat grid (clear)</option><option value="land">Fitness landscape</option></select></label><label>Agent labels<select id="lb"><option value="best">Best only</option><option value="all">All agents</option></select></label>`;
+field($('#cShared'),'N','Population size',15,5,60,1);field($('#cShared'),'T','Max iterations',120,20,500,10);
+field($('#cShared'),'D','Benchmark dimension',10,2,50,1);field($('#cShared'),'R','Benchmark runs',20,5,50,1);
+field($('#cShared'),'ips','Animation speed (iter/s)',3,1,60,1);field($('#cShared'),'sd','Random seed (0 = random)',7,0,99999,1);field($('#cShared'),'tl','Moth trail length',14,0,30,1);
+field($('#cG'),'G0','Initial gravity G0',100,1,1000,1);field($('#cG'),'al','Decay rate alpha',20,1,50,1);field($('#cG'),'kf','Final Kbest (masses at end)',1,1,10,1);field($('#cG'),'rp','Distance power (Rpower)',1,0.5,3,0.1);
+$('#cG').insertAdjacentHTML('beforeend','<p class="note">G(t) = G0 e^(-alpha t / T). The set of attracting masses (Kbest) shrinks from N to 1.</p>');
+field($('#cM'),'b','Spiral shape constant b',1,0.1,3,0.1);field($('#cM'),'ae','Final spiral range r_end',-2,-3,-1.1,0.1);
+$('#cM').insertAdjacentHTML('beforeend','<p class="note">Moths spiral around flames. The number of flames shrinks linearly from N to 1.</p>');
+const HINT={fn:'Objective to minimise. Rastrigin has many local minima, so it shows exploration well.',ter:'Look of the 3D floor only. It does not change the maths.',lb:'Show a fitness tag above every agent or only above the best one.',N:'Number of masses (GSA) and moths (MFO). More agents explore more but cost more evaluations.',T:'Iterations each algorithm runs. Both use the same budget.',D:'Number of variables in the benchmark. The animation always uses 2.',R:'Independent runs per function in the benchmark. More runs give steadier averages.',ips:'Iterations per second in the animation.',sd:'Fixes the random numbers so a run can be repeated exactly. 0 gives a different run each time.',tl:'How many past positions each moth trail keeps. 0 hides trails.',G0:'Initial gravitational constant. Larger values mean stronger pulls early on (scaled to the search range).',al:'How fast gravity decays: G(t)=G0*exp(-alpha*t/T). Larger values shift to exploitation sooner.',kf:'Number of heaviest masses still attracting others at the final iteration. Kbest shrinks from N to this value.',rp:'Power on distance in the force. 1 is the standard form; higher values weaken far-away pulls.',b:'Shape of the logarithmic spiral. Larger b gives wider, looser spirals.',ae:'Lower end of the spiral parameter t range (-1 to this value). -2 is the standard choice; closer to -1 narrows the search.'};
+Object.entries(HINT).forEach(([id,h])=>{$('#'+id).parentElement.title=h});$('#fn').value='rastrigin';
+const P=()=>({N:+$('#N').value,T:+$('#T').value,D:+$('#D').value,R:+$('#R').value,G0:+$('#G0').value,al:+$('#al').value,b:+$('#b').value,kf:+$('#kf').value,rp:+$('#rp').value,ae:+$('#ae').value,sd:+$('#sd').value});
+let rs=Math.random;const rnd=()=>rs();function seedRng(sd){if(!sd){rs=Math.random;return}let a=sd>>>0;rs=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const initPop=(fn,N,D)=>Array.from({length:N},()=>Array.from({length:D},()=>fn.lo+rnd()*(fn.hi-fn.lo)));
+const clampV=(v,fn)=>Math.min(fn.hi,Math.max(fn.lo,v));
+
+function GSA(fn,X0,T,p){
+ const N=X0.length,D=X0[0].length,X=X0.map(r=>r.slice()),V=X.map(()=>new Array(D).fill(0)),fit=new Array(N),M=new Array(N).fill(0),sc=(fn.hi-fn.lo)/200;
+ const o={X,M,hist:[],best:Infinity,bx:null,t:0};
+ o.ev=()=>{for(let i=0;i<N;i++){fit[i]=fn.f(X[i]);if(fit[i]<o.best){o.best=fit[i];o.bx=X[i].slice()}}o.hist.push(o.best)};
+ o.step=()=>{
+  const mn=Math.min(...fit),mx=Math.max(...fit);let s=0;
+  for(let i=0;i<N;i++){M[i]=(mx-fit[i])/(mx-mn+1e-30);s+=M[i]}
+  for(let i=0;i<N;i++)M[i]/=s||1;
+  const G=p.G0*sc*Math.exp(-p.al*o.t/T),kb=Math.max(Math.min(p.kf,N),Math.round(N-(N-p.kf)*o.t/T));
+  const idx=[...Array(N).keys()].sort((a,b)=>fit[a]-fit[b]).slice(0,kb);
+  const A=[];
+  for(let i=0;i<N;i++){const a=new Array(D).fill(0);
+   for(const j of idx){if(j===i)continue;let R=0;for(let d=0;d<D;d++)R+=S2(X[j][d]-X[i][d]);R=Math.sqrt(R);
+    for(let d=0;d<D;d++)a[d]+=rnd()*G*M[j]*(X[j][d]-X[i][d])/(Math.pow(R,p.rp)+1e-9)}
+   A.push(a)}
+  for(let i=0;i<N;i++)for(let d=0;d<D;d++){V[i][d]=rnd()*V[i][d]+A[i][d];let v=X[i][d]+V[i][d];if(v<fn.lo||v>fn.hi){v=clampV(v,fn);V[i][d]=0}X[i][d]=v}
+  o.t++;o.ev()};
+ o.ev();return o}
+
+function MFO(fn,X0,T,p){
+ const N=X0.length,D=X0[0].length,X=X0.map(r=>r.slice());
+ const o={X,hist:[],best:Infinity,t:0,fl:[],flN:N};
+ let flames=[];
+ const merge=()=>{const pool=flames.concat(X.map(x=>({x:x.slice(),f:fn.f(x)})));pool.sort((a,b)=>a.f-b.f);flames=pool.slice(0,N);o.fl=flames.map(q=>q.x);o.best=flames[0].f;o.bx=flames[0].x;o.hist.push(o.best)};
+ o.step=()=>{
+  const fn_=Math.max(1,Math.round(N-o.t*(N-1)/T)),a=-1+(p.ae+1)*o.t/T;o.flN=fn_;
+  for(let i=0;i<N;i++){const F=flames[Math.min(i,fn_-1)].x;
+   for(let d=0;d<D;d++){const dist=Math.abs(F[d]-X[i][d]),tt=(a-1)*rnd()+1;X[i][d]=clampV(dist*Math.exp(p.b*tt)*Math.cos(TAU*tt)+F[d],fn)}}
+  o.t++;merge()};
+ merge();return o}
+
+/* ---------- 3D drawing (three.js) ---------- */
+let fn,g,m,running=false,acc=0,last=0,trails=[],ang=[],prev=[],over=null,vG,vM,U=[];
+const SZ=20,HS=6,NG=110,cam={th:.9,ph:1.12,r:27,auto:true};
+const wx=v=>((v-fn.lo)/(fn.hi-fn.lo)-.5)*SZ;
+let mn=0,mx=1;
+let flat=true,garden=true,trN=14,labAll=true;const bump=(x,z)=>.12*Math.sin(x*.9)*Math.cos(z*.8)+.05*Math.sin(x*3.1+z*2.3);const hgt=p=>flat?0:Math.min(1,Math.max(0,Math.log(1+Math.max(0,fn.f(p)-mn))/Math.log(1+mx-mn)))*HS;
+function fit(c){const r=c.getBoundingClientRect();c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)}
+function prepare(){
+ const R=fn.hi-fn.lo,v=[];mn=1e300;mx=-1e300;
+ for(let j=0;j<=NG;j++)for(let i=0;i<=NG;i++){const q=fn.f([fn.lo+i/NG*R,fn.lo+j/NG*R]);v.push(q);mn=Math.min(mn,q);mx=Math.max(mx,q)}
+ U=v.map(q=>Math.log(1+q-mn)/Math.log(1+mx-mn))}
+function flameTex(){const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');
+ for(const [k,col] of [[1,'#ff6a10'],[.62,'#ffc23d'],[.3,'#fff6c8']]){const tip=100-92*k;x.fillStyle=col;x.beginPath();x.moveTo(32,tip);
+  x.bezierCurveTo(32+28*k,100-36*k,32+24*k,100+18*k,32,100+18*k);x.bezierCurveTo(32-24*k,100+18*k,32-28*k,100-36*k,32,tip);x.fill()}
+ return new THREE.CanvasTexture(c)}
+function glowTex(k='255,170,60'){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32);
+ q.addColorStop(0,`rgba(${k},.7)`);q.addColorStop(1,`rgba(${k},0)`);x.fillStyle=q;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}
+let WT;
+function wingTex(){if(WT)return WT;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+ let q=x.createLinearGradient(0,256,0,0);q.addColorStop(0,'#6e4a2a');q.addColorStop(.5,'#d3a96f');q.addColorStop(1,'#efd8a8');x.fillStyle=q;x.fillRect(0,0,256,256);
+ x.strokeStyle='rgba(70,40,15,.55)';x.lineWidth=2;for(let k=-9;k<=9;k++){x.beginPath();x.moveTo(138,256);x.lineTo(138+k*17,16+Math.abs(k)*3);x.stroke()}
+ q=x.createRadialGradient(138,256,70,138,256,280);q.addColorStop(0,'rgba(60,35,15,0)');q.addColorStop(1,'rgba(60,35,15,.6)');x.fillStyle=q;x.fillRect(0,0,256,256);
+ x.fillStyle='#2a160a';x.beginPath();x.arc(161,128,13,0,TAU);x.fill();x.fillStyle='#f3e2b5';x.beginPath();x.arc(161,128,6,0,TAU);x.fill();
+ WT=new THREE.CanvasTexture(c);WT.repeat.set(1/1.3,1/1.1);WT.offset.set(.7/1.3,0);return WT}
+function addEnv(s){
+ const ob=new THREE.Group(),sp=Math.random;s.add(ob);
+ const gp=new THREE.Mesh(new THREE.PlaneGeometry(240,240).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x03070c}));gp.position.y=-.3;ob.add(gp);
+ const n=500,pa=new Float32Array(n*3);
+ for(let i=0;i<n;i++){const th=sp()*TAU,ph=Math.acos(.05+sp()*.9);pa.set([90*Math.sin(ph)*Math.cos(th),90*Math.cos(ph)+10,90*Math.sin(ph)*Math.sin(th)],i*3)}
+ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(pa,3));
+ const st=new THREE.Points(sg,new THREE.PointsMaterial({color:0xcfe0ff,size:1.6,sizeAttenuation:false,fog:false,transparent:true,opacity:.85}));st.frustumCulled=false;ob.add(st);
+ const mc=document.createElement('canvas');mc.width=mc.height=128;const mx_=mc.getContext('2d'),mq=mx_.createRadialGradient(64,64,0,64,64,64);
+ mq.addColorStop(0,'#fff');mq.addColorStop(.17,'#f4f8ff');mq.addColorStop(.2,'rgba(190,215,255,.35)');mq.addColorStop(1,'rgba(190,215,255,0)');mx_.fillStyle=mq;mx_.fillRect(0,0,128,128);
+ const mo=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(mc),fog:false,depthWrite:false}));mo.position.set(-40,45,-55);mo.scale.setScalar(26);ob.add(mo);
+ if(garden){const K=1100,gr=new THREE.InstancedMesh(new THREE.ConeGeometry(.06,.8,4).translate(0,.4,0),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),K),d=new THREE.Object3D(),cc=new THREE.Color();
+  for(let i=0;i<K;i++){const x=(sp()-.5)*SZ*1.15,z=(sp()-.5)*SZ*1.15;d.position.set(x,bump(x,z),z);d.rotation.set((sp()-.5)*.4,0,(sp()-.5)*.4);d.scale.set(1,.5+sp()*.9,1);d.updateMatrix();gr.setMatrixAt(i,d.matrix);cc.setHSL(.28+.1*sp(),.5,.05+.08*sp());gr.setColorAt(i,cc)}
+  ob.add(gr)}
+ const F=70,fa=new Float32Array(F*3),base=[];for(let i=0;i<F;i++)base.push([(sp()-.5)*SZ,.6+sp()*3.5,(sp()-.5)*SZ]);
+ const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(fa,3));
+ const ff=new THREE.Points(fg,new THREE.PointsMaterial({map:glowTex('200,255,120'),size:.9,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));ff.frustumCulled=false;ob.add(ff);
+ return t=>{st.material.opacity=.72+.15*Math.sin(t*2);base.forEach((b,i)=>fa.set([b[0]+Math.sin(t*.4+i)*.9,b[1]+Math.sin(t*.9+i*1.3)*.4,b[2]+Math.cos(t*.35+i)*.9],i*3));fg.attributes.position.needsUpdate=true}}
+function mkMoth(){
+ const G=new THREE.Group(),D=THREE.DoubleSide,PI2=Math.PI/2,
+ w1=new THREE.MeshStandardMaterial({map:wingTex(),color:0xffffff,emissive:0x2a1a0c,side:D,roughness:.7}),
+ w2=new THREE.MeshStandardMaterial({map:wingTex(),color:0xe6c9a0,emissive:0x20120a,side:D,roughness:.7}),
+ w3=new THREE.MeshBasicMaterial({color:0x2a160a,side:D}),
+ fo=new THREE.Shape(),hi=new THREE.Shape();
+ fo.moveTo(.15,0);fo.bezierCurveTo(.5,.25,.55,1,0,1.05);fo.bezierCurveTo(-.35,1,-.45,.45,-.1,0);
+ hi.moveTo(-.05,0);hi.bezierCurveTo(-.2,.5,-.35,.85,-.7,.65);hi.bezierCurveTo(-.85,.4,-.5,.1,-.15,0);
+ const gF=new THREE.ShapeGeometry(fo,12),gH=new THREE.ShapeGeometry(hi,12),gE=new THREE.CircleGeometry(.1,14);
+ gH.translate(0,0,.01);gE.scale(1,1.3,1);gE.translate(.12,.55,-.02);[gF,gH,gE].forEach(q=>q.rotateX(PI2));
+ const mk=()=>{const p=new THREE.Group();p.add(new THREE.Mesh(gF,w1),new THREE.Mesh(gH,w2),new THREE.Mesh(gE,w3));return p};
+ const R=mk(),L=mk();L.scale.z=-1;G.add(R,L);
+ const bm=new THREE.MeshStandardMaterial({color:0x4a3320,roughness:.9}),body=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),bm);body.scale.set(3.4,1,1);G.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.11,12,8),bm);head.position.x=.42;G.add(head);
+ const am=new THREE.LineBasicMaterial({color:0x4a3320});
+ for(const z of [1,-1])G.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(.5,.02,.04*z),new THREE.Vector3(.7,.2,.18*z),new THREE.Vector3(.9,.38,.34*z)]),am));
+ G.scale.setScalar(.8);G.userData={R,L};return G}
+
+function mkLab(){const c=document.createElement('canvas');c.width=176;c.height=48;const t=new THREE.CanvasTexture(c),q=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));q.renderOrder=9;q.userData={c,t};return q}
+function setLab(q,txt,hot){const c=q.userData.c,x=c.getContext('2d');x.clearRect(0,0,176,48);x.fillStyle=hot?'rgba(255,200,90,.95)':'rgba(8,28,55,.88)';x.strokeStyle=hot?'#fff':'#4fd1ff';x.lineWidth=2;x.beginPath();x.rect(2,6,172,36);x.fill();x.stroke();x.fillStyle=hot?'#1a1000':'#d8f4ff';x.font='bold 19px system-ui';x.textAlign='center';x.fillText(txt,88,31);q.userData.t.needsUpdate=true}
+function makeView(id,kind){
+ const c=$(id);if(!c.r){c.r=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true});c.r.setPixelRatio(dpr)}
+ if(c.sc)c.sc.traverse(o=>{if(o.geometry)o.geometry.dispose()});
+ const r=c.r,s=new THREE.Scene(),cm=new THREE.PerspectiveCamera(45,1,.1,200),V={w:0,h:0,snap:true};c.sc=s;
+ s.fog=new THREE.Fog(0x050b18,40,95);const env=addEnv(s);
+ s.add(new THREE.HemisphereLight(0x6f8fd0,0x08140f,.85));const dl=new THREE.DirectionalLight(0x9db8ff,.85);dl.position.set(-12,20,-14);s.add(dl);
+ const geo=new THREE.PlaneGeometry(SZ,SZ,NG,NG);geo.rotateX(-Math.PI/2);
+ const ps=geo.attributes.position,cl=new Float32Array(ps.count*3),col=new THREE.Color();
+ for(let i=0;i<ps.count;i++){const u=U[i];ps.setY(i,flat?(garden?bump(ps.getX(i),ps.getZ(i)):0):u*HS);col.setHSL(garden?.42-.05*u:.56+.1*u,garden?.4:.6,flat?(garden?.03+.03*u+.015*Math.sin(i*.7):.03+.035*u):.06+.2*u+((u*16)%1<.09?.2:0));cl.set([col.r,col.g,col.b],i*3)}
+ geo.setAttribute('color',new THREE.BufferAttribute(cl,3));geo.computeVertexNormals();
+ s.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:.05})));
+ const gh=new THREE.GridHelper(SZ,20,0x2aa6d6,0x1b6a96);gh.position.y=.03;gh.material.transparent=true;gh.material.opacity=garden?.1:flat?.6:.15;s.add(gh);
+ const oy=hgt(fn.opt),bm=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,9,6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.45}));
+ bm.position.set(wx(fn.opt[0]),oy+4.5,wx(fn.opt[1]));s.add(bm);
+ const tgt=new THREE.Vector3(),al=()=>V.snap?1:.2;
+ if(kind==='g'){
+  const gtx=glowTex('90,140,255'),pl=g.X.map(()=>{const gr=new THREE.Group(),mt=new THREE.MeshStandardMaterial({color:0x4f86ff,emissive:0x1b3c9c,roughness:.35,metalness:.3});
+   gr.add(new THREE.Mesh(new THREE.SphereGeometry(1,24,16),mt));
+   const rg=new THREE.Mesh(new THREE.TorusGeometry(1.7,.05,6,48),new THREE.MeshBasicMaterial({color:0xaac8ff,transparent:true,opacity:.6}));rg.rotation.x=1.2;gr.add(rg);const hl=new THREE.Sprite(new THREE.SpriteMaterial({map:gtx,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));hl.scale.setScalar(5);gr.add(hl);s.add(gr);const lb=mkLab();s.add(lb);return{gr,mt,rg,lb}});
+  const lg=new THREE.BufferGeometry(),la=new Float32Array(g.X.length*6);lg.setAttribute('position',new THREE.BufferAttribute(la,3));
+  const ln=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x6ea8ff,transparent:true,opacity:.3}));ln.frustumCulled=false;s.add(ln);
+  V.upd=t=>{const mm=Math.max(...g.M,1e-9),bi=Math.max(0,g.M.indexOf(mm)),B=g.X[bi];
+   pl.forEach((o,i)=>{const p=g.X[i],rad=.22+.4*Math.sqrt(g.M[i]/mm);
+    tgt.set(wx(p[0]),hgt(p)+rad+.25,wx(p[1]));o.gr.position.lerp(tgt,al());o.gr.scale.setScalar(rad);o.lb.visible=labAll||i===bi;if(o.lb.visible){o.lb.position.set(o.gr.position.x,o.gr.position.y+rad+.9,o.gr.position.z);o.lb.scale.set(3.4,.93,1);if(V.lt!==g.t)setLab(o.lb,'P'+(i+1)+' f='+fmt(fn.f(p)),i===bi)}o.rg.rotation.z=t*.8+i;o.mt.emissive.setHex(i===bi?0xffffff:0x1b3c9c);
+    la.set([o.gr.position.x,o.gr.position.y,o.gr.position.z,wx(B[0]),hgt(B)+.5,wx(B[1])],i*6)});
+   lg.attributes.position.needsUpdate=true;V.lt=g.t}
+ }else{
+  const mths=m.X.map(()=>{const o=mkMoth();s.add(o);return o}),lbs=m.X.map(()=>{const l=mkLab();s.add(l);return l}),gt=glowTex(),ft=flameTex(),
+  sp=t=>new THREE.Sprite(new THREE.SpriteMaterial({map:t,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false})),
+  fls=m.X.map(()=>{const a=sp(ft),b=sp(gt),c2=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:gt,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));s.add(a,b,c2);return{a,b,c2}}),
+  trl=m.X.map(()=>{const ga=new THREE.BufferGeometry();ga.setAttribute('position',new THREE.BufferAttribute(new Float32Array(90),3));
+   const l=new THREE.Line(ga,new THREE.LineBasicMaterial({color:0xffc878,transparent:true,opacity:.22}));l.frustumCulled=false;s.add(l);return l}),
+  pt=new THREE.PointLight(0xff9a3c,1.5,18);s.add(pt);
+  V.upd=t=>{
+   if(V.lt!==m.t){V.fv=m.X.map(q=>fn.f(q));V.bi=V.fv.indexOf(Math.min(...V.fv))}
+   m.X.forEach((p,i)=>{const o=mths[i];tgt.set(wx(p[0]),hgt(p)+1.2+.15*Math.sin(t*3+i),wx(p[1]));
+    const dx=tgt.x-o.position.x,dz=tgt.z-o.position.z;
+    if(Math.hypot(dx,dz)>.05){let d=-Math.atan2(dz,dx)-ang[i];d=Math.atan2(Math.sin(d),Math.cos(d));ang[i]+=d*.3}
+    o.position.lerp(tgt,al());o.rotation.y=ang[i];
+    const lb=lbs[i];lb.visible=labAll||i===V.bi;if(lb.visible){lb.position.set(o.position.x,o.position.y+1.2,o.position.z);lb.scale.set(3.4,.93,1);if(V.lt!==m.t)setLab(lb,'M'+(i+1)+' f='+fmt(V.fv[i]),i===V.bi)}
+    const f=.1+.95*Math.abs(Math.sin(t*16+i*1.7));o.userData.R.rotation.x=-f;o.userData.L.rotation.x=f;
+    const tr=trails[i],arr=trl[i].geometry.attributes.position;
+    tr.forEach((q,k)=>arr.setXYZ(k,wx(q[0]),hgt(q)+1.2,wx(q[1])));trl[i].geometry.setDrawRange(0,tr.length);arr.needsUpdate=true});
+   fls.forEach((o,k)=>{const on=k<m.flN;o.a.visible=o.b.visible=o.c2.visible=on;if(!on)return;
+    const p=m.fl[k],fl=1+.12*Math.sin(t*13+k*2),sz=k===0?1.3:.9;
+    o.a.position.set(wx(p[0]),hgt(p)+.4+sz*.9,wx(p[1]));o.a.scale.set(sz*1.2*fl,sz*2.4*fl,1);
+    o.c2.position.set(wx(p[0]),hgt(p)+.12,wx(p[1]));o.c2.scale.setScalar(sz*5*fl);o.b.position.set(wx(p[0]),hgt(p)+.9,wx(p[1]));o.b.scale.setScalar(sz*3*fl)});
+   const b=m.fl[0];pt.position.set(wx(b[0]),hgt(b)+2,wx(b[1]));pt.intensity=1.3+.4*Math.sin(t*11);V.lt=m.t}
+ }
+ V.draw=t=>{const w=c.clientWidth,h=c.clientHeight;
+  if(w&&(w!==V.w||h!==V.h)){V.w=w;V.h=h;r.setSize(w,h,false);cm.aspect=w/h;cm.updateProjectionMatrix()}
+  cm.position.set(cam.r*Math.sin(cam.ph)*Math.cos(cam.th),cam.r*Math.cos(cam.ph)+2,cam.r*Math.sin(cam.ph)*Math.sin(cam.th));cm.lookAt(0,2,0);
+  env(t);V.upd(t);V.snap=false;r.render(s,cm)};
+ return V}
+['#cvG','#cvM'].forEach(id=>{const c=$(id);
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);c.drag=[e.clientX,e.clientY]};
+ c.onpointermove=e=>{if(!c.drag)return;cam.th-=(e.clientX-c.drag[0])*.008;cam.ph=Math.min(1.5,Math.max(.2,cam.ph-(e.clientY-c.drag[1])*.008));c.drag=[e.clientX,e.clientY];cam.auto=false;$('#bRot').textContent='Auto-rotate: off'};
+ c.onpointerup=()=>c.drag=null;
+ c.addEventListener('wheel',e=>{e.preventDefault();cam.r=Math.min(60,Math.max(12,cam.r+e.deltaY*.02))},{passive:false})});
+function drawChart(){
+ const c=$('#chart');fit(c);const x=c.getContext('2d'),W=c.width,H=c.height,L=60*dpr,B=24*dpr,Tp=8*dpr;
+ const A=over?over.g:g.hist,Bm=over?over.m:m.hist,lg=v=>Math.log10(Math.max(v,1e-16));
+ const all=A.concat(Bm).map(lg);let lo=Math.min(...all),hi=Math.max(...all);if(hi-lo<1){hi+=.5;lo-=.5}
+ const len=Math.max(A.length,Bm.length,2),X=i=>L+i/(len-1)*(W-L-8*dpr),Y=v=>Tp+(hi-lg(v))/(hi-lo)*(H-Tp-B);
+ x.fillStyle='#93a0c4';x.font=`${11*dpr}px system-ui`;x.strokeStyle='#26304f';x.lineWidth=dpr;
+ for(let k=0;k<=4;k++){const v=hi-(hi-lo)*k/4,yy=Tp+(H-Tp-B)*k/4;x.beginPath();x.moveTo(L,yy);x.lineTo(W,yy);x.stroke();x.fillText('1e'+v.toFixed(1),4*dpr,yy+4*dpr)}
+ x.fillText('iteration 0',L,H-6*dpr);x.fillText('iteration '+(len-1),W-80*dpr,H-6*dpr);
+ [[A,'#6ea8ff'],[Bm,'#ffb347']].forEach(([a,col])=>{x.strokeStyle=col;x.lineWidth=2.2*dpr;x.beginPath();a.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke()});
+ x.fillStyle='#6ea8ff';x.fillText('GSA',W-130*dpr,16*dpr);x.fillStyle='#ffb347';x.fillText('MFO',W-90*dpr,16*dpr)}
+const fmt=v=>v===undefined?'-':v===0?'0':v<1e-3||v>1e5?v.toExponential(2):v.toFixed(4);
+function cards(id,X,best,t){const f=X.map(q=>fn.f(q)),n=f.length,mu=f.reduce((a,v)=>a+v,0)/n,sd=Math.sqrt(f.reduce((a,v)=>a+S2(v-mu),0)/n);$(id).innerHTML=[['best',Math.min(...f)],['worst',Math.max(...f)],['average',mu],['std',sd],['bestEver',best],['evaluations',n*(t+1)]].map(([k,v])=>`<div><small>${k}</small><b>${k==='evaluations'?v:fmt(v)}</b></div>`).join('')}
+function readout(){cards('#stG',g.X,g.best,g.t);cards('#stM',m.X,m.best,m.t);$('#gi').textContent=g.t;$('#gb').textContent=fmt(g.best);$('#mi').textContent=m.t;$('#mf').textContent=m.flN;$('#mb').textContent=fmt(m.best)}
+function reset(){
+ running=false;$('#bGo').textContent='Start';over=null;$('#chTitle').textContent='Convergence (live run, log scale)';
+ seedRng(+$('#sd').value);trN=+$('#tl').value;labAll=$('#lb').value==='all';flat=$('#ter').value!=='land';garden=$('#ter').value==='garden';fn=FN[$('#fn').value];const p=P(),X0=initPop(fn,p.N,2);prepare();
+ g=GSA(fn,X0,p.T,p);m=MFO(fn,X0,p.T,p);
+ trails=X0.map(q=>[q.slice()]);prev=X0.map(q=>q.slice());ang=X0.map(()=>0);
+ vG=makeView('#cvG','g');vM=makeView('#cvM','m');render(0)}
+function render(t){if(cam.auto)cam.th+=.003;vG.draw(t);vM.draw(t);drawChart();readout()}
+function tick(ts){
+ const dt=Math.min(.1,(ts-last)/1000);last=ts;
+ if(running){acc+=dt*+$('#ips').value;const T=+$('#T').value;
+  while(acc>=1&&g.t<T){acc--;prev=m.X.map(q=>q.slice());g.step();m.step();trails.forEach((tr,i)=>{tr.push(m.X[i].slice());if(tr.length>trN)tr.shift()})}
+  if(g.t>=T){running=false;$('#bGo').textContent='Finished (Reset to rerun)'}}
+ render(ts/1000);requestAnimationFrame(tick)}
+$('#bGo').onclick=()=>{if(g.t>=+$('#T').value)return;running=!running;$('#bGo').textContent=running?'Pause':'Resume'};
+$('#bReset').onclick=reset;
+document.querySelectorAll('.ctl input,.ctl select').forEach(e=>{if(e.id!=='ips')e.onchange=reset});
+$('#bRot').onclick=()=>{cam.auto=!cam.auto;$('#bRot').textContent='Auto-rotate: '+(cam.auto?'on':'off')};
+
+/* ---------- statistical benchmark ---------- */
+const stat=a=>{const n=a.length,mu=a.reduce((s,v)=>s+v,0)/n,sd=Math.sqrt(a.reduce((s,v)=>s+S2(v-mu),0)/n),s=[...a].sort((x,y)=>x-y);return{mu,sd,med:s[n>>1],min:s[0]}};
+$('#bBench').onclick=async()=>{
+ running=false;const p=P();seedRng(p.sd);const keys=Object.keys(FN),out={},cur=$('#fn').value;$('#bBench').disabled=true;
+ let gT=0,mT=0,done=0;const total=keys.length*p.R;
+ for(const k of keys){const f=FN[k],r={g:[],m:[],wg:0,wm:0},hg=new Array(p.T+1).fill(0),hm=new Array(p.T+1).fill(0);
+  for(let i=0;i<p.R;i++){const X0=initPop(f,p.N,p.D);
+   let t0=performance.now();const a=GSA(f,X0,p.T,p);while(a.t<p.T)a.step();gT+=performance.now()-t0;
+   t0=performance.now();const b=MFO(f,X0,p.T,p);while(b.t<p.T)b.step();mT+=performance.now()-t0;
+   r.g.push(a.best);r.m.push(b.best);a.hist.forEach((v,j)=>hg[j]+=v/p.R);b.hist.forEach((v,j)=>hm[j]+=v/p.R);
+   if(a.best<b.best)r.wg++;else if(b.best<a.best)r.wm++;
+   $('#bStat').textContent=`Benchmark ${Math.round(++done/total*100)}% (${f.n})`;await new Promise(z=>setTimeout(z));}
+  r.sg=stat(r.g);r.sm=stat(r.m);out[k]=r;if(k===cur)over={g:hg,m:hm}}
+ $('#bBench').disabled=false;$('#bStat').textContent='';
+ $('#chTitle').textContent=`Convergence (mean of ${p.R} runs, ${FN[cur].n}, ${p.D}D, log scale)`;
+ let wG=0,wM=0;
+ const rows=keys.map(k=>{const r=out[k],a=r.sg.mu,b=r.sm.mu,tie=Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b));
+  const w=tie?'tie':a<b?'GSA':'MFO';if(w==='GSA')wG++;if(w==='MFO')wM++;
+  return`<tr><td>${FN[k].n}</td><td>${fmt(r.sg.mu)} ± ${fmt(r.sg.sd)}</td><td>${fmt(r.sg.min)}</td><td>${fmt(r.sm.mu)} ± ${fmt(r.sm.sd)}</td><td>${fmt(r.sm.min)}</td><td>${r.wg} / ${r.wm}</td><td class="${w==='GSA'?'w-g':w==='MFO'?'w-m':''}">${w}</td></tr>`}).join('');
+ const win=wG===wM?null:wG>wM?'GSA':'MFO',fast=gT<mT?'GSA':'MFO',ratio=(Math.max(gT,mT)/Math.min(gT,mT)).toFixed(1);
+ $('#res').className='';
+ $('#res').innerHTML=`<div class="tw"><table><thead><tr><th>Function</th><th>GSA mean ± std</th><th>GSA best</th><th>MFO mean ± std</th><th>MFO best</th><th>Run wins GSA / MFO</th><th>Better on mean</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <div class="verdict"><b>Verdict.</b> ${win?`${win} performs better overall: it has the lower mean final fitness on ${Math.max(wG,wM)} of ${keys.length} functions (${wG} for GSA, ${wM} for MFO).`:`The algorithms are level on mean fitness (${wG} functions each); compare the per-function rows.`} In computation time, ${fast} was faster by about ${ratio}x (GSA ${(gT/1000).toFixed(2)} s, MFO ${(mT/1000).toFixed(2)} s in total), because GSA evaluates pairwise forces between masses (cost grows with N² · D) while MFO only moves each moth toward one flame.
+ <p class="note" style="margin-bottom:0">Setup: population ${p.N}, ${p.T} iterations, ${p.D} dimensions, ${p.R} independent runs per function, seed ${p.sd||'random'}, Kbest final ${p.kf}, Rpower ${p.rp}, G0 ${p.G0}, alpha ${p.al}, b ${p.b}, r_end ${p.ae}, identical starting populations for both algorithms. Results depend on these settings and on random seeds, so rerun with different values before concluding.</p></div>`;
+ drawChart()};
+reset();requestAnimationFrame(tick);
+</script></body></html>
